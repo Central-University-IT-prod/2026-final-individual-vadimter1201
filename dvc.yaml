@@ -1,0 +1,65 @@
+stages:
+  assemble:
+    cmd: python lookalike-service/app/pipeline.py assemble ${commit.version}
+    params:
+      - commit.version
+    deps:
+      - lookalike-service/app/pipeline.py
+      - lookalike-service/app/storage.py
+    outs:
+      - data/${commit.version}
+
+  validate:
+    cmd: python lookalike-service/app/pipeline.py validate ${commit.version}
+    params:
+      - commit.version
+    deps:
+      - lookalike-service/app/pipeline.py
+      - lookalike-service/app/ge_validation.py
+      - data/${commit.version}
+    outs:
+      - reports/${commit.version}/data_quality.json
+
+  features:
+    cmd: python lookalike-service/app/pipeline.py features ${commit.version}
+    params:
+      - commit.version
+    deps:
+      - lookalike-service/app/pipeline.py
+      - lookalike-service/app/feature_build.py
+      - data/${commit.version}
+      - reports/${commit.version}/data_quality.json
+    outs:
+      - features/${commit.version}
+
+  drift:
+    cmd: python lookalike-service/app/pipeline.py drift ${commit.version}
+    params:
+      - commit.version
+      - dvc.drift_threshold
+      - dvc.min_rows_for_drift
+    deps:
+      - lookalike-service/app/pipeline.py
+      - lookalike-service/app/drift.py
+      - features/${commit.version}
+      - reports/${commit.version}/data_quality.json
+    outs:
+      - reports/${commit.version}/drift.json
+
+  train:
+    cmd: python lookalike-service/app/pipeline.py train ${commit.version}
+    params:
+      - commit.version
+    deps:
+      - lookalike-service/app/pipeline.py
+      - lookalike-service/app/modeling.py
+      - reports/${commit.version}/drift.json
+      - reports/${commit.version}/data_quality.json
+      - features/${commit.version}
+      - data/${commit.version}
+    outs:
+      - models/bundle.b64
+      - models/model_meta.json
+      - features/reference
+    metrics:
+      - reports/${commit.version}/train_metrics.json

@@ -1,0 +1,161 @@
+schema: '2.0'
+stages:
+  assemble:
+    cmd: python lookalike-service/app/pipeline.py assemble v1
+    deps:
+    - path: lookalike-service/app/pipeline.py
+      hash: md5
+      md5: e390d3b24c9421ec9148b53de49b7e61
+      size: 25106
+      isexec: true
+    - path: lookalike-service/app/storage.py
+      hash: md5
+      md5: 216886870e1f34dfde087d9fb108101c
+      size: 2314
+      isexec: true
+    params:
+      params.yaml:
+        commit.version: v1
+    outs:
+    - path: data/v1
+      hash: md5
+      md5: a79e49074c9363c4d8edac56d8a52fac.dir
+      size: 6511
+      nfiles: 11
+  validate:
+    cmd: python lookalike-service/app/pipeline.py validate v1
+    deps:
+    - path: data/v1
+      hash: md5
+      md5: a79e49074c9363c4d8edac56d8a52fac.dir
+      size: 6511
+      nfiles: 11
+    - path: lookalike-service/app/ge_validation.py
+      hash: md5
+      md5: d3bf00578d588bd450487cd693ec1c2f
+      size: 8719
+      isexec: true
+    - path: lookalike-service/app/pipeline.py
+      hash: md5
+      md5: e390d3b24c9421ec9148b53de49b7e61
+      size: 25106
+    params:
+      params.yaml:
+        commit.version: v1
+    outs:
+    - path: reports/v1/data_quality.json
+      hash: md5
+      md5: f2e565a871e038ff8cf734f0074636ec
+      size: 976
+  features:
+    cmd: python lookalike-service/app/pipeline.py features v1
+    deps:
+    - path: data/v1
+      hash: md5
+      md5: a79e49074c9363c4d8edac56d8a52fac.dir
+      size: 6511
+      nfiles: 11
+    - path: lookalike-service/app/feature_build.py
+      hash: md5
+      md5: b61771436434bed0ffb92eda1cf0be2f
+      size: 10142
+      isexec: true
+    - path: lookalike-service/app/pipeline.py
+      hash: md5
+      md5: e390d3b24c9421ec9148b53de49b7e61
+      size: 25106
+    - path: reports/v1/data_quality.json
+      hash: md5
+      md5: f2e565a871e038ff8cf734f0074636ec
+      size: 976
+    params:
+      params.yaml:
+        commit.version: v1
+    outs:
+    - path: features/v1
+      hash: md5
+      md5: 6c8e41c46d015fe8d52404fdfcf40cc2.dir
+      size: 1069
+      nfiles: 1
+  drift:
+    cmd: python lookalike-service/app/pipeline.py drift v1
+    deps:
+    - path: features/v1
+      hash: md5
+      md5: 6c8e41c46d015fe8d52404fdfcf40cc2.dir
+      size: 1069
+      nfiles: 1
+    - path: lookalike-service/app/drift.py
+      hash: md5
+      md5: 30f7818b54faac4406a885623275650f
+      size: 4191
+      isexec: true
+    - path: lookalike-service/app/pipeline.py
+      hash: md5
+      md5: e390d3b24c9421ec9148b53de49b7e61
+      size: 25106
+    - path: reports/v1/data_quality.json
+      hash: md5
+      md5: f2e565a871e038ff8cf734f0074636ec
+      size: 976
+    params:
+      params.yaml:
+        commit.version: v1
+        dvc.drift_threshold: 0.2
+        dvc.min_rows_for_drift: 500
+    outs:
+    - path: reports/v1/drift.json
+      hash: md5
+      md5: daabbcea65b1d12f54c5f47ac7cfbaf2
+      size: 89
+  train:
+    cmd: python lookalike-service/app/pipeline.py train v1
+    deps:
+    - path: data/v1
+      hash: md5
+      md5: a79e49074c9363c4d8edac56d8a52fac.dir
+      size: 6511
+      nfiles: 11
+    - path: features/v1
+      hash: md5
+      md5: 6c8e41c46d015fe8d52404fdfcf40cc2.dir
+      size: 1069
+      nfiles: 1
+    - path: lookalike-service/app/modeling.py
+      hash: md5
+      md5: 04ad53035f6bb82f2d2e37487da90748
+      size: 50227
+      isexec: true
+    - path: lookalike-service/app/pipeline.py
+      hash: md5
+      md5: e390d3b24c9421ec9148b53de49b7e61
+      size: 25106
+    - path: reports/v1/data_quality.json
+      hash: md5
+      md5: f2e565a871e038ff8cf734f0074636ec
+      size: 976
+    - path: reports/v1/drift.json
+      hash: md5
+      md5: daabbcea65b1d12f54c5f47ac7cfbaf2
+      size: 89
+    params:
+      params.yaml:
+        commit.version: v1
+    outs:
+    - path: features/reference
+      hash: md5
+      md5: 6c8e41c46d015fe8d52404fdfcf40cc2.dir
+      size: 1069
+      nfiles: 1
+    - path: models/bundle.b64
+      hash: md5
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      size: 0
+    - path: models/model_meta.json
+      hash: md5
+      md5: 312f1649bd5d8337ccab70bc396ff98f
+      size: 84
+    - path: reports/v1/train_metrics.json
+      hash: md5
+      md5: abaccb8f87390f68cca234f7b91e9618
+      size: 44

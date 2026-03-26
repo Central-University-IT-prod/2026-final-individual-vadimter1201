@@ -1,0 +1,82 @@
+services:
+  minio:
+    mem_limit: 1g
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 2s
+      retries: 30
+
+  mlflow:
+    mem_limit: 3g
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+
+  api:
+    mem_limit: 6g
+    memswap_limit: 8g
+    build: .
+    depends_on:
+      minio:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    environment:
+      FORCE_RETRAIN: "0"
+      MAX_USERS_FEATURES: "50000"
+      MAX_ROWS_PER_TABLE: "50000"
+      MAX_BATCHES_PER_TABLE: "20"
+      # Priority for runtime API drift logic: ENV > defaults.
+      # Keep these in sync with params.yaml (dvc.*) unless intentionally overridden.
+      DRIFT_THRESHOLD: "0.2"
+      MIN_ROWS_FOR_DRIFT: "500"
+      # Shared tx-proxy train-metric protocol (runtime + offline sanity script).
+      TX_PROXY_TOP_N: "100"
+      TX_PROXY_MAX_OFFERS: "50"
+      TX_PROXY_MIN_POS: "5"
+      TX_PROXY_CANDIDATE_POOL: "10000"
+      TX_PROXY_CANDIDATE_SAMPLING: "random"
+      TX_PROXY_SEED: "42"
+      TRAIN_CANDIDATES: "7"
+      RETRAIN_NONREG_EPS: "0.0"
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin
+      S3_BUCKET_RAW: lookalike-raw
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: lookalike
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/ready"]
+      interval: 5s
+      timeout: 2s
+      retries: 30
+    ports:
+      - "80:80"
+    volumes:
+      - ./data-dev:/data-dev:ro
+
+volumes:
+  minio-data:
+  mlflow-data:

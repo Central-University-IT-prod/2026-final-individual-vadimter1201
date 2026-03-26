@@ -1,0 +1,16 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.8.2
+boto3==1.35.16
+python-dotenv==1.0.1
+pandas==2.2.2
+numpy==1.26.4
+pyarrow==15.0.2
+python-dateutil==2.9.0.post0
+great_expectations==0.18.21
+evidently==0.4.30
+mlflow==2.14.3
+dvc[s3]==3.50.1
+pathspec==0.11.2
+scikit-learn==1.5.2
+scipy==1.13.1

@@ -1,0 +1,8 @@
+commit:
+  version: v1
+dvc:
+  data_dir: data
+  reports_dir: reports
+  features_dir: features
+  min_rows_for_drift: 500
+  drift_threshold: 0.2

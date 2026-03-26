@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.dvc/cache/
+mlruns/
+data-dev/
+data/
+features/
+models/
+reports/
+*.zip
